@@ -1,1 +1,26 @@
-{"events":[{"path":"/srv/demo/canary.txt","action":"modified","observedAt":"2026-01-01T00:00:00Z"}]}
+{
+  "schema": "dispersal-wolves/honeyfile-status/v1",
+  "target": "canary.txt",
+  "status": "changed",
+  "summary": {
+    "events": 1
+  },
+  "findings": [
+    {
+      "event": "content_changed",
+      "severity": "critical",
+      "target": "canary.txt",
+      "message": "The canary file's content changed."
+    }
+  ],
+  "events": [
+    "content_changed"
+  ],
+  "actual": {
+    "exists": true,
+    "sha256": "92e78d0b032962f47792a9fa95fd981ef63e1e3ef074d536d6304c75eddbe29f",
+    "size": 9,
+    "mtime_ns": 1797055072216001800,
+    "file_id": "6103195569099369604:50946970784914779"
+  }
+}

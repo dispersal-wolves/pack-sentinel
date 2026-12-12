@@ -1,1 +1,29 @@
-{"findings":[{"kind":"auth.repeated-failure","title":"Repeated demo authentication failures","detail":"The fixture contains five failures in one minute.","severity":"medium"}]}
+{
+  "schema": "dispersal-wolves/log-howl-scan/v1",
+  "summary": {
+    "alerts": 3
+  },
+  "findings": [
+    {
+      "time": "2026-12-12T05:57:52.680153+00:00",
+      "rule": "failed-login",
+      "severity": "warning",
+      "source": "auth.log",
+      "message": "Jan  1 00:00:01 demo sshd[101]: Failed password for root from 192.0.2.10 port 52144 ssh2"
+    },
+    {
+      "time": "2026-12-12T05:57:52.680447+00:00",
+      "rule": "new-session",
+      "severity": "notice",
+      "source": "auth.log",
+      "message": "Jan  1 00:00:02 demo sshd[102]: pam_unix(sshd:session): session opened for user wolf"
+    },
+    {
+      "time": "2026-12-12T05:57:52.680468+00:00",
+      "rule": "failed-login",
+      "severity": "warning",
+      "source": "auth.log",
+      "message": "Jan  1 00:00:03 demo sshd[101]: Failed password for root from 192.0.2.10 port 52144 ssh2"
+    }
+  ]
+}

@@ -1,1 +1,46 @@
-{"findings":[{"check":"firewall","status":"warn","detail":"A demo firewall profile needs review"}]}
+{
+  "schema": "dispersal-wolves/host-check/v1",
+  "platform": {
+    "system": "Windows",
+    "release": "10",
+    "architecture": "AMD64"
+  },
+  "summary": {
+    "pass": 3,
+    "warn": 0,
+    "fail": 0,
+    "unknown": 2
+  },
+  "findings": [
+    {
+      "check": "firewall",
+      "status": "pass",
+      "summary": "3/3 firewall profiles enabled",
+      "detail": ""
+    },
+    {
+      "check": "listeners",
+      "status": "pass",
+      "summary": "60 TCP listeners found",
+      "detail": "Review them with Open Ports when the baseline changes."
+    },
+    {
+      "check": "ssh",
+      "status": "pass",
+      "summary": "No SSH server configuration found",
+      "detail": ""
+    },
+    {
+      "check": "accounts",
+      "status": "unknown",
+      "summary": "Privileged-account enumeration is currently Linux-only",
+      "detail": ""
+    },
+    {
+      "check": "credential-files",
+      "status": "unknown",
+      "summary": "Credential-file permission check is not applicable",
+      "detail": ""
+    }
+  ]
+}
