@@ -10,6 +10,8 @@ export interface CollectorConfig {
   enabled: boolean;
   intervalSeconds: number;
   timeoutSeconds: number;
+  /** Exit codes that still carry a valid report, e.g. honeyfile status exits 1 when a canary changed. Default [0]. */
+  successExitCodes?: number[];
   cwd?: string;
   environment?: Record<string, string>;
 }
@@ -51,6 +53,10 @@ export function loadConfig(path?: string): AppConfig {
     if (!collector.command) throw new Error(`collector ${collector.id} has no command`);
     if (collector.intervalSeconds < 5) throw new Error(`collector ${collector.id} interval must be at least 5 seconds`);
     if (collector.timeoutSeconds < 1) throw new Error(`collector ${collector.id} timeout must be positive`);
+    if (collector.successExitCodes !== undefined && (!Array.isArray(collector.successExitCodes) || collector.successExitCodes.length === 0
+      || !collector.successExitCodes.every(code => Number.isInteger(code) && code >= 0 && code <= 255))) {
+      throw new Error(`collector ${collector.id} successExitCodes must be a non-empty array of exit codes from 0 to 255`);
+    }
     ids.add(collector.id);
   }
   if (!Array.isArray(config.webhooks)) throw new Error('webhooks must be an array');

@@ -18,4 +18,4 @@ Adapters accept the existing JSON documents emitted by Dispersal Wolves utilitie
 
 Valid severities are `info`, `low`, `medium`, `high`, and `critical`. Adapters attach the configured collector identifier and local host. Raw matches from `secret-sweep` are discarded before persistence.
 
-Collectors should write one JSON document to standard output, diagnostic information to standard error, and a nonzero exit code on failure. Output larger than 8 MiB is rejected.
+Collectors should write one JSON document to standard output, diagnostic information to standard error, and a nonzero exit code on failure. A tool whose non-zero exit code still comes with a report can list it in the collector's `successExitCodes`. Output larger than 8 MiB is rejected.
