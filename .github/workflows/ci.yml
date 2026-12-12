@@ -14,3 +14,28 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm run qa
+  contracts:
+    # Runs honeyfile, log-howl and host-check from their main branches and checks the
+    # adapters against what they print today, so output drift fails here first.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with: { repository: dispersal-wolves/honeyfile, path: tools/honeyfile }
+      - uses: actions/checkout@v7
+        with: { repository: dispersal-wolves/log-howl, path: tools/log-howl }
+      - uses: actions/checkout@v7
+        with: { repository: dispersal-wolves/host-check, path: tools/host-check }
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: mkdir -p "$RUNNER_TEMP/fixtures" && cp fixtures/*.json "$RUNNER_TEMP/fixtures/"
+      - run: node scripts/capture-fixtures.mjs --tools tools --out "$RUNNER_TEMP/fixtures"
+        env:
+          PYTHON: python
+      - run: node --experimental-strip-types --test test/fixtures.test.ts
+        env:
+          PACK_SENTINEL_FIXTURES: ${{ runner.temp }}/fixtures

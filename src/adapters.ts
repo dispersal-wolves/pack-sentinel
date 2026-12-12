@@ -20,10 +20,21 @@ function text(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
 }
 
+/** The first value that is a non-blank string: tools often write "" for an absent field. */
+function firstText(...values: unknown[]): string {
+  for (const value of values) if (typeof value === 'string' && value.trim()) return value;
+  return '';
+}
+
+function baseName(value: string): string {
+  return value.split(/[\\/]/).pop() || value;
+}
+
 function level(value: unknown): SignalInput['severity'] {
   const normalized = text(value, 'medium').toLowerCase();
   if (normalized === 'critical' || normalized === 'high' || normalized === 'medium' || normalized === 'low' || normalized === 'info') return normalized;
   if (normalized === 'warn' || normalized === 'warning') return 'medium';
+  if (normalized === 'notice') return 'low';
   if (normalized === 'fail' || normalized === 'error') return 'high';
   return 'info';
 }
@@ -32,9 +43,9 @@ const generic: Adapter = (value, context) => array(value, 'findings').map((entry
   const finding = object(entry);
   return {
     source: context.collector,
-    kind: text(finding.kind, text(finding.check, 'finding')),
-    title: text(finding.title, text(finding.message, `Finding ${index + 1}`)),
-    summary: text(finding.summary, text(finding.detail, text(finding.message, 'Collector reported a finding'))),
+    kind: firstText(finding.kind, finding.check) || 'finding',
+    title: firstText(finding.title, finding.message) || `Finding ${index + 1}`,
+    summary: firstText(finding.summary, finding.detail, finding.message) || 'Collector reported a finding',
     severity: level(finding.severity ?? finding.status), host: context.host,
     evidence: finding, tags: [context.collector],
   };
@@ -72,10 +83,13 @@ const hostCheck: Adapter = (value, context) => {
   const record = object(value);
   return array(record, 'findings').filter(entry => text(object(entry).status) !== 'pass').map(entry => {
     const finding = object(entry);
+    // host-check writes the headline in `summary` and optional context in `detail` (often "").
+    const check = firstText(finding.check) || 'posture';
+    const headline = firstText(finding.summary, finding.message);
     return {
-      source: context.collector, kind: `host.${text(finding.check, 'posture')}`,
-      title: text(finding.title, text(finding.check, 'Host posture finding')),
-      summary: text(finding.detail, text(finding.message, 'Host posture requires attention')),
+      source: context.collector, kind: `host.${check}`,
+      title: firstText(finding.title, headline) || `Host check: ${check}`,
+      summary: [headline, firstText(finding.detail)].filter(Boolean).join(' ') || 'Host posture requires attention',
       severity: level(finding.status), host: context.host, evidence: finding, tags: ['host', 'posture'],
     };
   });
@@ -90,17 +104,41 @@ const secretSweep: Adapter = (value, context) => array(value, 'findings').map(en
   };
 });
 
-const honeyfile: Adapter = (value, context) => array(value, 'events').map(entry => {
-  const event = object(entry);
-  return { source: context.collector, kind: 'canary.touched', title: `Canary accessed: ${text(event.path, 'unknown')}`,
-    summary: text(event.action, 'A monitored canary changed'), severity: 'critical', host: context.host,
-    evidence: event, tags: ['canary', 'filesystem'] };
+// honeyfile `status --format json` and `watch` write `findings` objects; older releases wrote
+// only `events` as bare strings ("content_changed"), so accept both.
+const honeyfile: Adapter = (value, context) => {
+  const record = object(value);
+  const entries = Array.isArray(record.findings) ? record.findings : array(record, 'events');
+  const reportTarget = baseName(firstText(record.target));
+  return entries.map(entry => {
+    const event = typeof entry === 'string' ? { event: entry } : object(entry);
+    const name = firstText(event.event, event.action) || 'changed';
+    const target = firstText(event.target, reportTarget, event.path) || 'unknown canary';
+    return {
+      source: context.collector, kind: 'canary.touched', title: `Canary ${name.replaceAll('_', ' ')}: ${target}`,
+      summary: firstText(event.message) || 'A monitored canary changed', severity: level(event.severity ?? 'critical'),
+      host: context.host, evidence: event, tags: ['canary', 'filesystem'],
+    };
+  });
+};
+
+// log-howl `scan --format json`: one finding per alert, with rule, severity, source and a redacted message.
+const logHowl: Adapter = (value, context) => array(value, 'findings').map(entry => {
+  const alert = object(entry);
+  const rule = firstText(alert.rule, alert.kind) || 'match';
+  const source = firstText(alert.source) || 'log';
+  const message = firstText(alert.message, alert.summary, alert.detail) || 'A log rule matched';
+  return {
+    source: context.collector, kind: `log.${rule}`, title: firstText(alert.title) || `${rule} in ${source}`,
+    summary: message, severity: level(alert.severity), observedAt: firstText(alert.time) || undefined,
+    host: context.host, evidence: alert, tags: ['log', rule], fingerprint: `${context.host}:${context.collector}:${source}:${rule}:${message}`,
+  };
 });
 
 const adapters: Record<string, Adapter> = {
   generic, 'open-ports': openPorts, 'file-watch': fileWatch, 'host-check': hostCheck,
   'secret-sweep': secretSweep, honeyfile,
-  'container-check': generic, 'log-howl': generic, 'ssh-guard': generic, 'firewall-kit': generic,
+  'container-check': generic, 'log-howl': logHowl, 'ssh-guard': generic, 'firewall-kit': generic,
 };
 
 export function adapt(name: string, value: unknown, context: AdapterContext): SignalInput[] {
