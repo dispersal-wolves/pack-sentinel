@@ -46,7 +46,7 @@ function execute(config: CollectorConfig, signal: AbortSignal): Promise<string> 
     child.on('error', reject);
     child.on('close', code => {
       if (bytes > MAX_OUTPUT_BYTES) return reject(new Error('collector output exceeded 8 MiB'));
-      if (code !== 0) return reject(new Error(`collector exited ${code}: ${Buffer.concat(stderr).toString('utf8').trim()}`));
+      if (code === null || !(config.successExitCodes ?? [0]).includes(code)) return reject(new Error(`collector exited ${code}: ${Buffer.concat(stderr).toString('utf8').trim()}`));
       resolve(Buffer.concat(stdout).toString('utf8'));
     });
   });
